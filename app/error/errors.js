@@ -71,6 +71,14 @@ export class ErrorInvalidInvite extends HttpError {
   }
 }
 
+// One message for unknown, used, and expired reset links, so the response
+// doesn't reveal which tokens exist.
+export class ErrorInvalidResetLink extends HttpError {
+  throwHttp(req, res) {
+    res.status(400).json({ error: "This reset link is invalid or has expired.", message: this.message });
+  }
+}
+
 /**
  * 403 Errors
  *

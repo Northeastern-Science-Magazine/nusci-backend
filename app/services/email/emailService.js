@@ -4,8 +4,9 @@ import OTPToken from "../../auth/opt.js";
 import OTPAccessor from "../../databaseAccessors/otpAccessor.js";
 import EmailType from "../../models/enums/emailType.js";
 
-// Invites last 7 days; login links keep the 15-minute default.
+// Invites last 7 days and password resets one hour; login links keep the 15-minute default.
 const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
+const RESET_PASSWORD_EXPIRY_MS = 60 * 60 * 1000;
 
 /**
  * Returns an email in the following format:
@@ -69,7 +70,37 @@ export class GenerateEmail {
     };
   }
 
-  static ResetPassword(resetPasswordEmail) {}
+  /**
+   * ResetPassword Method
+   *
+   * This method creates a single-use password reset link for one
+   * recipient and returns the email to send.
+   *
+   * @param {Object} resetPasswordEmail { to: [email] }
+   * @returns {Object} email object { from, to, type, variables }
+   */
+  static async ResetPassword(resetPasswordEmail) {
+    const { to } = resetPasswordEmail;
+    // One recipient per call, since the token resets the one account it is saved for.
+    if (to.length !== 1) {
+      throw new ErrorUnexpected("ResetPassword takes exactly one recipient.");
+    }
+
+    const { token, hash } = OTPToken.generate();
+    await OTPAccessor.createOTPRecord(to[0], hash, {
+      purpose: "reset_password",
+      expiresAt: new Date(Date.now() + RESET_PASSWORD_EXPIRY_MS),
+    });
+
+    return {
+      from: "NU Sci Magazine <sign-up@no-reply.nuscimagazine.com>",
+      to: to,
+      type: EmailType.Reset_Password.toString(),
+      variables: {
+        url: `${process.env.FRONTEND_URL}/reset-password?token=${token}`,
+      },
+    };
+  }
 
   static async OTP(otpEmail) {
     // One recipient per call, since the token logs in as the one address it is saved for.

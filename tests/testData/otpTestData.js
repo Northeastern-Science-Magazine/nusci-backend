@@ -6,6 +6,9 @@ const otpTokens = {
   existingUserInvite: "existing-user-invite-token", // raisa@raisa.com (already has an account)
   validLogin: "valid-login-token", // ethan@ethan.com
   expiredLogin: "expired-login-token", // ethan@ethan.com
+  validReset: "valid-reset-token", // raisa@raisa.com
+  usedReset: "used-reset-token", // raisa@raisa.com
+  expiredReset: "expired-reset-token", // raisa@raisa.com
 };
 
 export default otpTokens;
