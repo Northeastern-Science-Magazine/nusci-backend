@@ -7,6 +7,7 @@ import {
   Login,
   NormalizedEmail,
   PasswordChange,
+  PasswordReset,
   OTPRequest,
   PlaceholderUserCreate,
   UserCreate,
@@ -29,6 +30,7 @@ import {
   ErrorUserPendingLogin,
   ErrorValidation,
   ErrorInvalidInvite,
+  ErrorInvalidResetLink,
   HttpError,
 } from "../error/errors.js";
 import LoginToken from "../auth/token.js";
@@ -800,6 +802,99 @@ export default class UserController {
 
       // The same response for every email, so it doesn't reveal which ones have accounts.
       res.status(200).json({ message: "If an account exists for this email, a link was sent." });
+    } catch (e) {
+      if (e instanceof HttpError) {
+        e.throwHttp(req, res);
+      } else {
+        new ErrorUnexpected(e.message).throwHttp(req, res);
+      }
+    }
+  }
+
+  /**
+   * requestPasswordReset Method
+   *
+   * This method emails a password reset link to the given email if it
+   * belongs to an approved account that has signed up.
+   *
+   * @param {HTTP REQ} req web request object, contains the email
+   * @param {HTTP RES} res web response object
+   */
+  static async requestPasswordReset(req, res) {
+    try {
+      const resetRequest = OTPRequest.safeParse(req.body);
+      if (!resetRequest.success) {
+        throw new ErrorValidation("Password reset request validation failed.");
+      }
+
+      const email = resetRequest.data.email;
+      const user = await UsersAccessor.getUserByEmail(email);
+
+      // The same accounts that can log in. An author an editor added signs up from their invite instead.
+      if (user?.password && user.status == AccountStatus.Approved.toString()) {
+        // Only the newest reset link works.
+        await OTPAccessor.invalidateOTPs(email, "reset_password");
+        const resetEmail = await GenerateEmail.ResetPassword({ to: [email] });
+        await ResendEmail.sendEmailWithTemplate(resetEmail);
+        await UserController.saveEmailRecord(resetEmail);
+      }
+
+      // The same response for every email, so it doesn't reveal which ones have accounts.
+      res.status(200).json({ message: "If an account exists for this email, a reset link was sent." });
+    } catch (e) {
+      if (e instanceof HttpError) {
+        e.throwHttp(req, res);
+      } else {
+        new ErrorUnexpected(e.message).throwHttp(req, res);
+      }
+    }
+  }
+
+  /**
+   * resetPassword Method
+   *
+   * This method sets a new password using an emailed reset link. The link
+   * works once, and every other reset and login link for the account stops
+   * working. Existing login cookies stay valid until they expire.
+   *
+   * @param {HTTP REQ} req web request object, contains token and newPassword
+   * @param {HTTP RES} res web response object
+   */
+  static async resetPassword(req, res) {
+    try {
+      const reset = PasswordReset.safeParse(req.body);
+      if (!reset.success) {
+        throw new ErrorValidation(reset.error.issues[0]?.message ?? "Password reset validation failed.");
+      }
+      const { token, newPassword } = reset.data;
+
+      const { success, email } = await OTPAccessor.verifyOTPRecord(token, "reset_password");
+      if (!success) {
+        throw new ErrorInvalidResetLink();
+      }
+
+      // The account may have changed since the link was sent.
+      const user = await UsersAccessor.getUserByEmail(email);
+      if (!user?.password || user.status != AccountStatus.Approved.toString()) {
+        throw new ErrorInvalidResetLink();
+      }
+
+      try {
+        await UsersAccessor.updateUserByEmail(email, {
+          password: await Password.hash(newPassword, 10),
+          modificationTime: new Date(),
+        });
+      } catch (e) {
+        // The password didn't change, so the link can be used again.
+        await OTPAccessor.releaseOTPRecord(token);
+        throw e;
+      }
+
+      // Links sent before the reset could have gone to whoever had the old password.
+      await OTPAccessor.invalidateOTPs(email, "reset_password");
+      await OTPAccessor.invalidateLoginOTPs(email);
+
+      res.status(200).json({ message: "Password reset." });
     } catch (e) {
       if (e instanceof HttpError) {
         e.throwHttp(req, res);

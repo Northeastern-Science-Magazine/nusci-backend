@@ -36,7 +36,7 @@ export default class OTPAccessor {
    * record with the given purpose as used.
    *
    * @param {String} token the raw token from the link
-   * @param {String} purpose "login" or "invite"
+   * @param {String} purpose "login", "invite", or "reset_password"
    * @returns {Object} { success, email, roles, invitedBy }
    */
   static async verifyOTPRecord(token, purpose) {
@@ -58,7 +58,7 @@ export default class OTPAccessor {
    * This method checks a token without using it up.
    *
    * @param {String} token the raw token from the link
-   * @param {String} purpose "login" or "invite"
+   * @param {String} purpose "login", "invite", or "reset_password"
    * @returns the matching OTP record, or null
    */
   static async findValidOTP(token, purpose) {
@@ -89,9 +89,21 @@ export default class OTPAccessor {
    * @param {String} email the email whose login tokens are invalidated
    */
   static async invalidateLoginOTPs(email) {
-    await Connection.open();
     // Called before a new link is created, so only the newest link logs in.
-    await OTPModel.updateMany({ email: email, purpose: "login", used: false }, { used: true });
+    await OTPAccessor.invalidateOTPs(email, "login");
+  }
+
+  /**
+   * invalidateOTPs Method
+   *
+   * This method marks every unused token with the given purpose for an email as used.
+   *
+   * @param {String} email the email whose tokens are invalidated
+   * @param {String} purpose "login", "invite", or "reset_password"
+   */
+  static async invalidateOTPs(email, purpose) {
+    await Connection.open();
+    await OTPModel.updateMany({ email: email, purpose: purpose, used: false }, { used: true });
   }
 
   /**
@@ -100,7 +112,7 @@ export default class OTPAccessor {
    * This method builds the query shared by verifyOTPRecord and findValidOTP.
    *
    * @param {String} token the raw token from the link
-   * @param {String} purpose "login" or "invite"
+   * @param {String} purpose "login", "invite", or "reset_password"
    * @returns {Object} MongoDB filter
    */
   static validOTPFilter(token, purpose) {

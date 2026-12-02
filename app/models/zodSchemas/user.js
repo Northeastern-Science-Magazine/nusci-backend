@@ -83,6 +83,12 @@ export const PasswordChange = z
     path: ["newPassword"],
   });
 
+// Setting a new password from an emailed reset link. The minimum length matches signup.
+export const PasswordReset = z.object({
+  token: z.string().min(1),
+  newPassword: z.string().min(8),
+});
+
 export const UserUpdate = BaseUser.extend({
   phone: z.string(),
   status: z.enum(AccountStatus.listr()).default(AccountStatus.Pending),

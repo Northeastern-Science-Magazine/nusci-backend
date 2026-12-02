@@ -15,11 +15,6 @@ export const ReminderEmail = BaseEmail.extend({
   reminderDate: z.string().nullish(), // i.e: reminder: fill out form **by date**
 });
 
-export const ResetPasswordEmail = BaseEmail.extend({
-  type: z.literal(EmailType.Reset_Password.toString()),
-  resetUrl: z.string(),
-});
-
 export const DeadlineEmail = BaseEmail.extend({
   type: z.literal(EmailType.Deadline.toString()),
   action: z.string(), // ex: *Fill out form* by *deadline*
