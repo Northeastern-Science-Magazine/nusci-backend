@@ -161,7 +161,27 @@ describe("Reset Password Tests", () => {
     expect(response.status).toBe(400);
   });
 
-  test("should not reset with an expired link", async () => {
+  test("should reset with the seeded link", async () => {
+    const response = await request(app)
+      .post("/user/reset-password")
+      .send({ token: otpTokens.validReset, newPassword: newPassword });
+
+    showLog && console.log(response.body);
+    expect(response.status).toBe(200);
+    expect((await login("raisa@raisa.com", newPassword)).status).toBe(200);
+  });
+
+  test("should not reset with an expired or used link", async () => {
+    for (const token of [otpTokens.expiredReset, otpTokens.usedReset]) {
+      const response = await request(app).post("/user/reset-password").send({ token: token, newPassword: newPassword });
+
+      showLog && console.log(response.body);
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe(invalidLink);
+    }
+  });
+
+  test("should not reset with a link that expired after it was sent", async () => {
     const token = await requestResetToken("ethan@ethan.com");
     await OTPModel.updateOne({ token: OTPToken.hash(token) }, { expiresAt: new Date(Date.now() - 1000) });
     const response = await request(app).post("/user/reset-password").send({ token: token, newPassword: newPassword });

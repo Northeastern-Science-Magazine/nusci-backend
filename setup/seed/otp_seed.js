@@ -48,6 +48,27 @@ const otp_seed = [
     purpose: "login",
     expiresAt: PAST,
   },
+  // Lets anyone try the reset page locally at /reset-password?token=valid-reset-token
+  // without the email being sent.
+  {
+    email: "raisa@raisa.com",
+    token: OTPToken.hash(otpTokens.validReset),
+    purpose: "reset_password",
+    expiresAt: FUTURE,
+  },
+  {
+    email: "raisa@raisa.com",
+    token: OTPToken.hash(otpTokens.usedReset),
+    purpose: "reset_password",
+    expiresAt: FUTURE,
+    used: true,
+  },
+  {
+    email: "raisa@raisa.com",
+    token: OTPToken.hash(otpTokens.expiredReset),
+    purpose: "reset_password",
+    expiresAt: PAST,
+  },
 ];
 
 export default otp_seed;
