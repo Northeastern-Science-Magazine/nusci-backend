@@ -11,6 +11,7 @@ export const log = {
       patchStatus: false,
       patchTitle: false,
       postCommentCreate: false,
+      postCreate: false,
       getSearch: false,
     },
     default: {
@@ -22,6 +23,7 @@ export const log = {
       postInvite: false,
       postLogin: false,
       postOTP: false,
+      postRequestOTP: false,
       postSignup: false,
       putResolveUser: false,
     },

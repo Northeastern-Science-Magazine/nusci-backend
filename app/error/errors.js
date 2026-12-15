@@ -35,7 +35,7 @@ export class ErrorUserDeactivatedLogin extends HttpError {
   throwHttp(req, res) {
     res
       .status(400)
-      .json({ error: "Deactivated users cannot log in. Ask an to reactivate your account.", message: this.message });
+      .json({ error: "Deactivated users cannot log in. Ask an admin to reactivate your account.", message: this.message });
   }
 }
 
@@ -54,6 +54,12 @@ export class ErrorValidation extends HttpError {
 export class ErrorTypeOfQuery extends HttpError {
   throwHttp(req, res) {
     res.status(400).json({ error: "Invalid query type.", message: this.message });
+  }
+}
+
+export class ErrorIncorrectPassword extends HttpError {
+  throwHttp(req, res) {
+    res.status(400).json({ error: "Current password is incorrect.", message: this.message });
   }
 }
 
