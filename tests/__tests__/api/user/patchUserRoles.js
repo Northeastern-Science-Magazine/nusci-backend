@@ -38,6 +38,20 @@ describe("Update User Roles Tests", () => {
     expect([...noah.roles]).toEqual([Accounts.Editor.toString(), Accounts.Author.toString()]);
   });
 
+  test("should find the user regardless of email casing in the url", async () => {
+    const response = await request(app)
+      .patch("/user/roles/%20Noah@Noah.com%20")
+      .set("Cookie", adminCookie)
+      .send({ roles: [Accounts.Author.toString()] });
+
+    showLog && console.log(response.body);
+    expect(response.status).toBe(200);
+    expect(response.body.email).toBe("noah@noah.com");
+
+    const noah = await UsersAccessor.getUserByEmail("noah@noah.com");
+    expect([...noah.roles]).toEqual([Accounts.Author.toString()]);
+  });
+
   test("should let an admin add and remove another admin", async () => {
     const promote = await request(app)
       .patch("/user/roles/noah@noah.com")

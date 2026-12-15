@@ -929,8 +929,12 @@ export default class UserController {
    */
   static async updateUserRoles(req, res) {
     try {
-      const email = req.params.email;
-      if (email.toLowerCase() === Authorize.getEmail(req).toLowerCase()) {
+      const parsedEmail = NormalizedEmail.safeParse(req.params.email);
+      if (!parsedEmail.success) {
+        throw new ErrorUserNotFound();
+      }
+      const email = parsedEmail.data;
+      if (email === Authorize.getEmail(req).toLowerCase()) {
         throw new ErrorForbidden("Admins cannot change their own roles.");
       }
 
