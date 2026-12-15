@@ -1,5 +1,5 @@
 import EmailAccessor from "../databaseAccessors/emailAccessor.js";
-import { CustomEmail, DeadlineEmail, ReminderEmail, ResetPasswordEmail, OTPEmail } from "../models/zodSchemas/email.js";
+import { CustomEmail, DeadlineEmail, ReminderEmail, OTPEmail } from "../models/zodSchemas/email.js";
 import { GenerateEmail, ResendEmail } from "../services/email/emailService.js";
 import EmailType from "../models/enums/emailType.js";
 import { ErrorUnexpected, ErrorValidation, HttpError } from "../error/errors.js";
@@ -77,8 +77,8 @@ export default class EmailController {
         templateSchema = ReminderEmail;
         break;
       case EmailType.Reset_Password:
-        templateSchema = ResetPasswordEmail;
-        break;
+        // Reset links must only go to accounts that can log in, which only /user/forgot-password checks.
+        throw new ErrorValidation("Use POST /user/forgot-password to send password resets.");
       case EmailType.OTP:
         templateSchema = OTPEmail;
         break;
@@ -104,9 +104,6 @@ export default class EmailController {
         break;
       case EmailType.Reminder:
         generatedEmailData = GenerateEmail.Reminder(email);
-        break;
-      case EmailType.Reset_Password:
-        generatedEmailData = GenerateEmail.ResetPassword(email);
         break;
       case EmailType.OTP:
         generatedEmailData = await GenerateEmail.OTP(email);

@@ -65,6 +65,17 @@ describe("Send Email Tests", () => {
     expect(response.status).toBe(400);
   });
 
+  test("should not send password resets through the email route", async () => {
+    const response = await request(app)
+      .post(`/email/send`)
+      .set("Cookie", [`token=${tokens["ethan@ethan.com"]}`])
+      .send({ type: "reset_password", to: ["raisa@raisa.com"] });
+
+    showLog && console.log(response.body);
+    expect(response.status).toBe(400);
+    expect(ResendEmail.sendEmailWithTemplate).not.toHaveBeenCalled();
+  });
+
   test("should give each OTP recipient a link that logs in as them", async () => {
     const response = await request(app)
       .post(`/email/send`)

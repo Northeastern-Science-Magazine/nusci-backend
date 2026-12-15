@@ -19,6 +19,8 @@ user.route("/email/:email").get(UserController.getPublicUserByEmail);
 user.route("/role/:role").get(UserController.getPublicUsersByRole);
 user.route("/otp").post(UserController.requestOTP);
 user.route("/verify-otp").post(UserController.verifyOTPLink);
+user.route("/forgot-password").post(UserController.requestPasswordReset);
+user.route("/reset-password").post(UserController.resetPassword);
 user
   .route("/me")
   .get(Authorize.allow(Accounts.list()), UserController.getMyProfile)
